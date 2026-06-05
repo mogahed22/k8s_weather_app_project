@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: "mysql"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+      - name: mysql
+        # Swap out heavy MySQL for lightweight MariaDB
+        image: mariadb:10.6
+        env:
+        - name: MARIADB_ROOT_PASSWORD  # MariaDB recognizes both MYSQL and MARIADB prefixes
+          valueFrom: 
+            secretKeyRef:
+              name: mysql-secret
+              key: root-password
+        resources:
+          requests:
+            memory: "128Mi"   # Dropped lower to accommodate host constraints
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+  volumeClaimTemplates:
+  - metadata:
+      name: mysql-persistent-storage
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: "standard"
+      resources: 
+        requests:
+          storage: 10Gi
